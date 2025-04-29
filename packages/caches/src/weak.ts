@@ -1,4 +1,4 @@
-import type { CommonCache } from "./common";
+import type { CommonCache } from "./common.js";
 
 interface PartialNode<K extends object, V> {
   value: V;
