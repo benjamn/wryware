@@ -189,6 +189,90 @@ describe("Trie", function () {
       assert.equal(pathExistsInTrie(trie, 1), true);
       assert.equal(pathExistsInTrie(trie, 1, 2), false);
     });
+
+    it("will remove subtrees at specific paths", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      trie.lookup(1, 3);
+
+      assert.equal(trie.removeAt(1), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(trie.peek(1, 3), undefined);
+      assert.equal(pathExistsInTrie(trie, 1), false);
+    });
+
+    it("will remove subtrees at intermediate paths", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2, "x");
+      trie.lookup(1, 2, "y");
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2, "x"), undefined);
+      assert.equal(trie.peek(1, 2, "y"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+    });
+
+    it("will remove subtrees with weak maps", () => {
+      const trie = new Trie(true, (args) => args);
+      const key = {};
+
+      trie.lookup(1, key, "x");
+      trie.lookup(1, key, "y");
+
+      assert.equal(trie.removeAt(1, key), true);
+      assert.equal(trie.peek(1, key, "x"), undefined);
+      assert.equal(trie.peek(1, key, "y"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, key), false);
+    });
+
+    it("will not remove other parents that share a child", () => {
+      const trie = new Trie(true, (args) => args);
+      const key = {};
+
+      trie.lookup(1, key, "x");
+      const data = trie.lookup(2, key, "y");
+
+      assert.equal(trie.removeAt(1, key), true);
+      assert.equal(trie.peek(1, key, "x"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, key), false);
+      assert.strictEqual(trie.peek(2, key, "y"), data);
+    });
+
+    it("will not remove other siblings", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      const data = trie.lookup(1, 3);
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+      assert.strictEqual(trie.peek(1, 3), data);
+    });
+
+    it("will not remove parents with data in the path", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      const data = trie.lookup(1);
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+      assert.strictEqual(trie.peek(1), data);
+    });
+
+    it("will return false when path does not contain a value", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1, 2, 3), false);
+      assert.equal(trie.removeAt(1, 3), false);
+      assert.equal(trie.removeAt(2, 3), false);
+    });
   });
 
   function pathExistsInTrie(trie: Trie<unknown>, ...path: any[]) {

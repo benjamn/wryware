@@ -78,6 +78,31 @@ export class Trie<Data> {
     return data;
   }
 
+  public removeAt<T extends any[]>(...array: T): boolean;
+  public removeAt(): boolean {
+    return this.removeAtArray(arguments);
+  }
+
+  public removeAtArray<T extends IArguments | any[]>(array: T): boolean {
+    if (array.length) {
+      const head = array[0];
+      const rest = slice.call(array, 1);
+      const map = this.mapFor(head, false);
+
+      if (!rest.length) {
+        return map ? map.delete(head) : false;
+      }
+
+      const child = map && map.get(head);
+
+      if (child) {
+        return child.removeAtArray(rest);
+      }
+    }
+
+    return false;
+  }
+
   private getChildTrie(key: any) {
     const map = this.mapFor(key, true)!;
     let child = map.get(key);
