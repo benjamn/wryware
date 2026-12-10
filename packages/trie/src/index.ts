@@ -95,8 +95,15 @@ export class Trie<Data> {
 
       const child = map && map.get(head);
 
-      if (child) {
-        return child.removeAtArray(rest);
+      if (child && child.removeAtArray(rest)) {
+        if (
+          !child.data &&
+          !child.weak &&
+          !(child.strong && child.strong.size)
+        ) {
+          map.delete(head);
+        }
+        return true;
       }
     }
 
