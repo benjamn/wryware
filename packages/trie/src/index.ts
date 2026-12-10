@@ -105,6 +105,19 @@ export class Trie<Data> {
         }
         return true;
       }
+    } else {
+      if (
+        !hasOwnProperty.call(this, "data") &&
+        !this.weak &&
+        !(this.strong && this.strong.size)
+      ) {
+        return false;
+      }
+
+      delete this.weak;
+      delete this.strong;
+      delete this.data;
+      return true;
     }
 
     return false;
