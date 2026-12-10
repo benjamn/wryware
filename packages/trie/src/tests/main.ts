@@ -189,6 +189,249 @@ describe("Trie", function () {
       assert.equal(pathExistsInTrie(trie, 1), true);
       assert.equal(pathExistsInTrie(trie, 1, 2), false);
     });
+
+    it("will remove subtrees at specific paths", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      trie.lookup(1, 3);
+
+      assert.equal(trie.removeAt(1), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(trie.peek(1, 3), undefined);
+      assert.equal(pathExistsInTrie(trie, 1), false);
+    });
+
+    it("will remove subtrees at intermediate paths", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2, "x");
+      trie.lookup(1, 2, "y");
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2, "x"), undefined);
+      assert.equal(trie.peek(1, 2, "y"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+    });
+
+    it("will remove subtrees with weak maps", () => {
+      const trie = new Trie(true, (args) => args);
+      const key = {};
+
+      trie.lookup(1, key, "x");
+      trie.lookup(1, key, "y");
+
+      assert.equal(trie.removeAt(1, key), true);
+      assert.equal(trie.peek(1, key, "x"), undefined);
+      assert.equal(trie.peek(1, key, "y"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, key), false);
+    });
+
+    it("will not remove other parents that share a child", () => {
+      const trie = new Trie(true, (args) => args);
+      const key = {};
+
+      trie.lookup(1, key, "x");
+      const data = trie.lookup(2, key, "y");
+
+      assert.equal(trie.removeAt(1, key), true);
+      assert.equal(trie.peek(1, key, "x"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, key), false);
+      assert.strictEqual(trie.peek(2, key, "y"), data);
+    });
+
+    it("will not remove other siblings", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      const data = trie.lookup(1, 3);
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+      assert.strictEqual(trie.peek(1, 3), data);
+    });
+
+    it("will not remove parents with data in the path", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+      const data = trie.lookup(1);
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+      assert.strictEqual(trie.peek(1), data);
+    });
+
+    it("will return false when path does not contain a value", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1, 2, 3), false);
+      assert.equal(trie.removeAt(1, 3), false);
+      assert.equal(trie.removeAt(2, 3), false);
+    });
+
+    it("will not modify existing paths when the path does not exist", () => {
+      const trie = new Trie(true, (args) => args);
+
+      const data = trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1, 2, 3), false);
+      assert.equal(trie.removeAt(1, 3), false);
+      assert.strictEqual(trie.peek(1, 2), data);
+      assert.equal(pathExistsInTrie(trie, 1, 2), true);
+    });
+
+    it("will remove data on the node at the given path", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1);
+      trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1), true);
+      assert.equal(trie.peek(1), undefined);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(pathExistsInTrie(trie, 1), false);
+    });
+
+    it("will remove leaf nodes", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2, "x");
+
+      assert.equal(trie.removeAt(1, 2, "x"), true);
+      assert.equal(trie.peek(1, 2, "x"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1), false);
+    });
+
+    it("will remove empty parent nodes", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2, "x");
+      trie.lookup(1, 2, "y");
+
+      assert.equal(trie.removeAt(1, 2), true);
+      assert.equal(pathExistsInTrie(trie, 1, 2), false);
+      assert.equal(pathExistsInTrie(trie, 1), false);
+    });
+
+    it("will not remove parent nodes that contain an (even empty) WeakMap", () => {
+      const trie = new Trie(true, (args) => args);
+      const obj = {};
+
+      trie.lookup(1, obj, "x");
+
+      assert.equal(trie.removeAt(1, obj), true);
+      assert.equal(trie.peek(1, obj, "x"), undefined);
+      assert.equal(pathExistsInTrie(trie, 1, obj), false);
+      // A WeakMap's size can't be checked, so the parent is kept, matching
+      // the behavior of `remove`.
+      assert.equal(pathExistsInTrie(trie, 1), true);
+    });
+
+    it("will return false when removing the same path twice", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1), true);
+      assert.equal(trie.removeAt(1), false);
+    });
+
+    it("will not create anything when the path does not exist", () => {
+      const trie = new Trie(true, (args) => args);
+
+      assert.equal(trie.removeAt(1, 2), false);
+      assert.equal(trie.removeAt({}, 2), false);
+      assert.equal(trie["weak"], undefined);
+      assert.equal(trie["strong"], undefined);
+      assert.equal(trie["data"], undefined);
+    });
+
+    it("will create fresh data on lookup after removal", () => {
+      let calls = 0;
+      const trie = new Trie(true, (args) => {
+        calls++;
+        return args;
+      });
+
+      const data = trie.lookup(1, 2);
+      assert.equal(calls, 1);
+
+      assert.equal(trie.removeAt(1), true);
+
+      const newData = trie.lookup(1, 2);
+      assert.equal(calls, 2);
+      assert.notStrictEqual(newData, data);
+      assert.deepStrictEqual(newData, [1, 2]);
+    });
+
+    it("will remove the entire trie when called with no arguments", () => {
+      const trie = new Trie(true, (args) => args);
+      const obj = {};
+
+      trie.lookup();
+      trie.lookup(1, 2);
+      trie.lookup(obj, "x");
+
+      assert.equal(trie.removeAt(), true);
+      assert.equal(trie.peek(), undefined);
+      assert.equal(trie.peek(1, 2), undefined);
+      assert.equal(trie.peek(obj, "x"), undefined);
+    });
+
+    it("will return false when called with no arguments on an empty trie", () => {
+      const trie = new Trie(true, (args) => args);
+
+      assert.equal(trie.removeAt(), false);
+    });
+
+    it("removeAtArray works with arrays", () => {
+      const trie = new Trie(true, (args) => args);
+
+      trie.lookup(1, 2, "x");
+      const data = trie.lookup(1, 3);
+
+      assert.equal(trie.removeAtArray([1, 2]), true);
+      assert.equal(trie.peek(1, 2, "x"), undefined);
+      assert.strictEqual(trie.peek(1, 3), data);
+      assert.equal(trie.removeAtArray([1, 2]), false);
+    });
+
+    it("will remove subtrees keyed by objects when WeakMap is disabled", () => {
+      const trie = new Trie(false, (args) => args);
+      const obj = {};
+
+      trie.lookup(1, obj, "x");
+      const data = trie.lookup(1, 2);
+
+      assert.equal(trie.removeAt(1, obj), true);
+      assert.equal(trie.peek(1, obj, "x"), undefined);
+      assert.equal((trie as any).strong.get(1).strong.has(obj), false);
+      assert.strictEqual(trie.peek(1, 2), data);
+    });
+
+    it("will remove subtrees keyed by null, undefined, and functions", () => {
+      const trie = new Trie(true, (args) => args);
+      const fn = () => {};
+
+      trie.lookup(null, "x");
+      trie.lookup(undefined, "x");
+      trie.lookup(fn, "x");
+
+      assert.equal(trie.removeAt(null), true);
+      assert.equal(trie.peek(null, "x"), undefined);
+      assert.notStrictEqual(trie.peek(undefined, "x"), undefined);
+
+      assert.equal(trie.removeAt(undefined), true);
+      assert.equal(trie.peek(undefined, "x"), undefined);
+
+      assert.equal(trie.removeAt(fn), true);
+      assert.equal(trie.peek(fn, "x"), undefined);
+    });
   });
 
   function pathExistsInTrie(trie: Trie<unknown>, ...path: any[]) {
